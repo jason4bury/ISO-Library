@@ -1,0 +1,21 @@
+{
+  "AppName": "ISO Library",
+  "EntryScript": "src\\ISO-Library.ps1",
+  "Icon": "assets\\ISO-Library.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for cataloguing ISO and disc image files",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "ISO-Library.ps1": "src\\ISO-Library.ps1",
+      "New-ISOLibraryShortcut.ps1": "src\\New-ISOLibraryShortcut.ps1",
+      "ISO Library.cmd": "release\\ISO Library.cmd",
+      "assets\\ISO-Library.ico": "assets\\ISO-Library.ico",
+      "assets\\ISO-Library.png": "assets\\ISO-Library.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-ISOLibraryShortcut.ps1"
+  }
+}

@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-11-30
+First release.
+
+### Added
+- Folders of disc images (ISO, IMG, VHD, VHDX, BIN, NRG, MDF, DMG), added and removed; find, sort and notes.
+- Disc labels read from ISO 9660, Joliet and UDF images.
+- Fingerprints (SHA-256, SHA-1, MD5) with a progress bar and Stop, remembered; checked against checksum files beside the image or a pasted fingerprint.
+- Copies found by fingerprint (and same-sized images pointed out).
+- Mount, open and eject images; show in folder; write to USB with Rufus.
+- Light and dark looks, Help and an About box.
