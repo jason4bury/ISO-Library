@@ -555,7 +555,7 @@ Add folder... adds a folder of disc images (its folders inside are looked throug
 Found: .iso, .img, .vhd, .vhdx, .bin, .nrg, .mdf and .dmg files.
 
 THE LIST
-Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Sort puts them in order of name, size, date or folder.
+The images are shown under a heading for each folder they're in (untick In folders for one long list). Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Sort puts them in order of name, size, date or folder.
 Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
 
 FINGERPRINTS
@@ -625,6 +625,8 @@ public class Image : INotifyPropertyChanged {
     public string Name { get { return System.IO.Path.GetFileName(Path); } }
     public string Folder { get { return System.IO.Path.GetDirectoryName(Path); } }
     public string Kind { get { return System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant(); } }
+    /// <summary>The folder it's shown under: the added folder's name, then the folders inside it ("ISO \ Linux").</summary>
+    public string Group { get; set; }
     public long Size { get; set; }
     public DateTime Modified { get; set; }
     public string Label { get; set; }
@@ -836,6 +838,7 @@ function Update-Scan {
     $found = @()
     try { $found = @($j.PS.EndInvoke($j.Async)) } catch { Write-AppLog "Reading folders: $($_.Exception.Message)" } finally { $j.PS.Dispose() }
     $missing = @($found | Where-Object { $_.Missing } | ForEach-Object { $_.Missing })
+    $folders = Get-Folders
     $keep = $script:UI.LstImages.SelectedItem
     $script:Images.Clear()
     $new = 0
@@ -851,6 +854,7 @@ function Update-Scan {
             $img.Label = [IsoCore.Images]::ReadLabel($f.Path); $new++
         }
         if ($c -and $c.Note) { $img.Note = $c.Note }   # a note stays with the file even when it's changed
+        $img.Group = Get-GroupName $f.Path $folders
         $script:Images.Add($img)
     }
     $script:UI.ScanPanel.Visibility = 'Collapsed'
@@ -862,6 +866,16 @@ function Update-Scan {
     $msg = "Found $($script:Images.Count) disc image$(if ($script:Images.Count -ne 1) { 's' })."
     if ($missing.Count) { $msg += " Not found: $($missing -join ', ') (a NAS or drive that's off?)" }
     Set-Status $msg $(if ($missing.Count) { 'Warn' } else { 'Soft' })
+}
+
+function Get-GroupName([string]$Path, $Folders) {
+    <# "ISO \ Linux" for D:\ISO\Linux\x.iso when D:\ISO was added; the deepest added folder wins. #>
+    $dir = Split-Path -Parent $Path
+    $root = @($Folders | Where-Object { $dir -eq $_.TrimEnd('\') -or $dir.StartsWith($_.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $dir -eq $_ } | Sort-Object Length -Descending)[0]
+    if (-not $root) { return $dir }
+    $name = Split-Path -Leaf $root.TrimEnd('\'); if (-not $name) { $name = $root }
+    $rest = $dir.Substring([Math]::Min($dir.Length, $root.TrimEnd('\').Length)).Trim('\')
+    if ($rest) { return "$name \ " + ($rest -replace '\\', ' \ ') } else { return $name }
 }
 
 function Show-Folders {
@@ -899,10 +913,17 @@ function Show-Images {
     $ui = $script:UI
     $view = [Windows.Data.CollectionViewSource]::GetDefaultView($script:Images)
     $view.SortDescriptions.Clear()
+    $view.GroupDescriptions.Clear()
+    $grouped = [bool]$ui.ChkGroup.IsChecked
+    if ($grouped) {
+        # Under a heading for each folder, folders in order of their names.
+        $view.GroupDescriptions.Add((New-Object Windows.Data.PropertyGroupDescription 'Group'))
+        $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Group', 'Ascending'))
+    }
     switch ($ui.CmbSort.SelectedIndex) {
         1 { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Size', 'Descending')) }
         2 { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Modified', 'Descending')) }
-        3 { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Folder', 'Ascending')); $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Name', 'Ascending')) }
+        3 { if (-not $grouped) { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Group', 'Ascending')) }; $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Name', 'Ascending')) }
         default { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Name', 'Ascending')) }
     }
     $view.Refresh()
@@ -1234,6 +1255,7 @@ STYLES
       <DockPanel Grid.Column="2">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <CheckBox x:Name="ChkGroup" Content="In folders" IsChecked="True" Margin="12,0,4,0" VerticalAlignment="Center" ToolTip="Show the images under a heading for each folder they're in"/>
             <TextBlock Text="Sort" Foreground="{Soft}" VerticalAlignment="Center" Margin="12,0,8,0"/>
             <ComboBox x:Name="CmbSort" Width="130" Margin="0" SelectedIndex="0">
               <ComboBoxItem Content="Name"/><ComboBoxItem Content="Biggest first"/><ComboBoxItem Content="Newest first"/><ComboBoxItem Content="Folder"/>
@@ -1266,7 +1288,22 @@ STYLES
           <Grid>
             <TextBlock x:Name="TxtNoImages" Foreground="{Soft}" TextWrapping="Wrap" Margin="10,8"/>
             <ListBox x:Name="LstImages" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+              <ListBox.GroupStyle>
+                <GroupStyle>
+                  <GroupStyle.HeaderTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{Line}" BorderThickness="0,0,0,1" Margin="4,12,4,6" Padding="2,0,0,6">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{Gold}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Soft}" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+              </ListBox.GroupStyle>
               <ListBox.ItemTemplate><DataTemplate>
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Left" Text="&#xE958;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="{Accent}" VerticalAlignment="Center" Margin="2,0,12,0"/>
@@ -1354,7 +1391,7 @@ try {
     if ($icon) { $window.Icon = $icon }
     $ui = @{}
     foreach ($n in 'ImgLogo', 'TxtSummary', 'BtnHashAll', 'BtnRescan', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'BtnAddFolder', 'BtnRemoveFolder', 'TxtNoFolders', 'LstFolders',
-                   'CmbSort', 'TxtFind', 'TxtFindHint', 'ScanPanel', 'ScanLabel', 'HashPanel', 'BtnStopHash', 'HashLabel', 'HashBar', 'TxtNoImages', 'LstImages',
+                   'CmbSort', 'ChkGroup', 'TxtFind', 'TxtFindHint', 'ScanPanel', 'ScanLabel', 'HashPanel', 'BtnStopHash', 'HashLabel', 'HashBar', 'TxtNoImages', 'LstImages',
                    'TxtPickImage', 'DetailPanel', 'TxtDetailFacts', 'BtnMount', 'BtnEject', 'BtnOpenDrive', 'BtnShowFile', 'BtnRufus', 'TxtHashes', 'BtnHash',
                    'BtnCheckHash', 'BtnCopyHash', 'TxtNote') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
@@ -1400,6 +1437,7 @@ try {
     $ui.BtnStopHash.Add_Click({ if ($script:HashJob) { $script:HashJob.Sync.Stop = $true; $ui.HashLabel.Text = 'Stopping...' } })
     $ui.TxtFind.Add_TextChanged({ $ui.TxtFindHint.Visibility = if ($ui.TxtFind.Text) { 'Collapsed' } else { 'Visible' }; [Windows.Data.CollectionViewSource]::GetDefaultView($script:Images).Refresh(); Update-Summary })
     $ui.CmbSort.Add_SelectionChanged({ if ($script:UI) { Show-Images } })
+    $ui.ChkGroup.Add_Click({ Show-Images })
     $ui.LstImages.Add_SelectionChanged({
         Invoke-Safely {
             $img = $ui.LstImages.SelectedItem

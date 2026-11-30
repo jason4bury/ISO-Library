@@ -13,6 +13,7 @@ Keep track of your ISO and disc image files: labels, fingerprints, duplicates, m
 ISO Library is a PowerShell/WPF tool that lists your ISO files and other disc images (Windows and Linux installers, rescue discs, copies of old CDs and DVDs, virtual hard disks) in one place, checks they aren't damaged, finds the ones you have twice, and opens them.
 
 - **Folders of images**: add any folders (a NAS share or USB drive is fine; folders inside are looked through too) and remove them again. Finds `.iso`, `.img`, `.vhd`, `.vhdx`, `.bin`, `.nrg`, `.mdf` and `.dmg` files.
+- **In folders**: images are shown under a heading for each folder they're in (or as one long list).
 - **The list**: name, size, date, kind and the **label written on the disc** (ISO 9660, Joliet and UDF), with your own note on each. Find by name, label, folder or note; sort by name, size, date or folder.
 - **Fingerprints**: SHA-256, SHA-1 and MD5 in one read, for one image or all of them, with a progress bar, time left and Stop. Worked out once and remembered.
 - **Checked automatically** against a checksum file beside the image (`SHA256SUMS`, `name.iso.sha256`, `MD5SUMS` ...): *Matches* or *Doesn't match*. **Check against...** compares with a fingerprint pasted from a website.
