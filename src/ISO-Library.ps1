@@ -1337,8 +1337,8 @@ STYLES
                       <Border BorderBrush="{Line}" BorderThickness="0,0,0,1" Margin="4,12,4,6" Padding="2,0,0,6">
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{Gold}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
-                          <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Soft}" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                          <TextBlock Text="{Binding Name}" Foreground="{Ink}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Ink}" Opacity="0.7" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
                         </StackPanel>
                       </Border>
                     </DataTemplate>
