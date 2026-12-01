@@ -1022,7 +1022,7 @@ function Start-Fingerprint([IsoCore.Image[]]$List) {
         }
     }).AddArgument(@($List | ForEach-Object { $_.Path })).AddArgument($sync)
     $total = [long]0; foreach ($i in $List) { $total += $i.Size }
-    $script:HashJob = @{ PS = $ps; Async = $ps.BeginInvoke(); List = @($List); Sync = $sync; Shown = 0; Total = [double][Math]::Max(1, $total); Started = Get-Date }
+    $script:HashJob = @{ PS = $ps; Async = $ps.BeginInvoke(); List = @($List); Sync = $sync; Shown = 0; Total = [Math]::Max([double]1, [double]$total); Started = Get-Date }
     $ui = $script:UI
     $ui.HashPanel.Visibility = 'Visible'; $ui.HashBar.Value = 0
     $ui.BtnHash.IsEnabled = $false; $ui.BtnHashAll.IsEnabled = $false
@@ -1045,7 +1045,7 @@ function Update-Fingerprint {
     $done = [long]0
     for ($k = 0; $k -lt [Math]::Min($j.Sync.Index, $j.List.Count); $k++) { $done += $j.List[$k].Size }
     $cur = if ($j.Sync.Index -lt $j.List.Count) { $j.List[$j.Sync.Index] } else { $null }
-    if ($cur) { $done += [long]($cur.Size * $j.Sync.Part) }
+    if ($cur) { $done += [long]([double]$cur.Size * [double]$j.Sync.Part) }
     $ui.HashBar.Value = 100.0 * $done / $j.Total
     if ($cur -and -not $j.Async.IsCompleted) {
         $secs = ((Get-Date) - $j.Started).TotalSeconds
