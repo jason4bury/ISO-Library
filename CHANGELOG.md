@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 First release.
 
 ### Added
-- Folders of disc images (ISO, IMG, VHD, VHDX, BIN, NRG, MDF, DMG), added and removed; shown under a heading for each folder; find, sort and notes.
+- Folders of disc images (ISO, IMG, VHD, VHDX, BIN, NRG, MDF, DMG), added and removed; a tab for each folder they're in (and All); find, sort and notes.
 - Disc labels read from ISO 9660, Joliet and UDF images.
 - Fingerprints (SHA-256, SHA-1, MD5) with a progress bar and Stop, remembered; checked against checksum files beside the image or a pasted fingerprint.
 - Copies found by fingerprint (and same-sized images pointed out).
