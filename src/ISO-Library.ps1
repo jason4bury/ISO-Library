@@ -1273,15 +1273,17 @@ STYLES
           <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
-              <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{Soft}"/><Setter Property="FontSize" Value="15"/>
+              <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{Ink}"/><Setter Property="FontSize" Value="15"/>
               <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                <StackPanel Background="Transparent" Margin="0,0,22,4">
-                  <ContentPresenter Margin="2,0,2,6"/>
-                  <Border x:Name="U" Height="3" CornerRadius="2" Background="Transparent"/>
-                </StackPanel>
+                <Border x:Name="P" Background="Transparent" CornerRadius="6" Padding="10,5,10,3" Margin="0,0,6,4">
+                  <StackPanel>
+                    <ContentPresenter Margin="0,0,0,4"/>
+                    <Border x:Name="U" Height="3" CornerRadius="2" Background="Transparent"/>
+                  </StackPanel>
+                </Border>
                 <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{Ink}"/></Trigger>
-                  <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{Ink}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter TargetName="U" Property="Background" Value="{Accent}"/></Trigger>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="P" Property="Background" Value="{Hover}"/></Trigger>
+                  <Trigger Property="IsSelected" Value="True"><Setter Property="FontWeight" Value="SemiBold"/><Setter TargetName="U" Property="Background" Value="{Accent}"/><Setter TargetName="P" Property="Background" Value="{Card}"/></Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate></Setter.Value></Setter>
             </Style>
@@ -1289,7 +1291,7 @@ STYLES
           <ListBox.ItemTemplate><DataTemplate>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="{Binding Name}"/>
-              <TextBlock Text="{Binding Count}" FontSize="11.5" FontWeight="Normal" Foreground="{Soft}" VerticalAlignment="Center" Margin="6,1,0,0"/>
+              <TextBlock Text="{Binding Count}" FontSize="12" FontWeight="Normal" Foreground="{Ink}" Opacity="0.7" VerticalAlignment="Center" Margin="6,1,0,0"/>
             </StackPanel>
           </DataTemplate></ListBox.ItemTemplate>
         </ListBox>
