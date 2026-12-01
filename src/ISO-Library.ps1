@@ -103,6 +103,7 @@ function Get-AppSetting {
         Look = 'Light'
         Folders = @()            # folders of disc images
         RufusPath = ''           # rufus.exe, once found or picked
+        Window = ''              # where the window was last: left,top,width,height,maximised
     }
     if (Test-Path -LiteralPath $script:SettingsPath) {
         try {
@@ -119,7 +120,7 @@ function Get-AppSetting {
 
 function Save-AppSetting {
     # Folders is always written as a list (one folder must not turn into a plain string).
-    $o = [pscustomobject]@{ Look = $script:Settings.Look; Folders = [object[]]@($script:Settings.Folders | Where-Object { $_ }); RufusPath = $script:Settings.RufusPath }
+    $o = [pscustomobject]@{ Look = $script:Settings.Look; Folders = [object[]]@($script:Settings.Folders | Where-Object { $_ }); RufusPath = $script:Settings.RufusPath; Window = $script:Settings.Window }
     try { ConvertTo-Json -InputObject $o -Depth 4 | Set-Content -LiteralPath $script:SettingsPath -Encoding UTF8 }
     catch { Write-AppLog "settings.json couldn't be saved: $($_.Exception.Message)" }
 }
@@ -1424,8 +1425,20 @@ try {
     $script:Window = $window
     $window.Title = "$script:AppName v$script:AppVersion"
     $area = [Windows.SystemParameters]::WorkArea
-    $window.Width  = [Math]::Min($area.Width, [Math]::Max(1280, $area.Width * 0.7))
+    # First time: about three-quarters of the screen's width and four-fifths of its height. After that, as you left it.
+    $window.Width  = [Math]::Min($area.Width, [Math]::Max(1280, $area.Width * 0.74))
     $window.Height = [Math]::Min($area.Height, [Math]::Max(780, $area.Height * 0.8))
+    $saved = @("$($script:Settings.Window)" -split ',' | Where-Object { $_ -ne '' })
+    if ($saved.Count -ge 4) {
+        $l = [double]$saved[0]; $tp = [double]$saved[1]; $wd = [double]$saved[2]; $ht = [double]$saved[3]
+        $vs = [Windows.SystemParameters]::VirtualScreenWidth; $vh = [Windows.SystemParameters]::VirtualScreenHeight
+        $vl = [Windows.SystemParameters]::VirtualScreenLeft; $vt = [Windows.SystemParameters]::VirtualScreenTop
+        # Only where it can still be seen (a screen that's gone, say, puts it back in the middle).
+        if ($wd -ge 900 -and $ht -ge 500 -and $l -ge $vl - 50 -and $tp -ge $vt - 50 -and $l + 200 -le $vl + $vs -and $tp + 100 -le $vt + $vh) {
+            $window.WindowStartupLocation = 'Manual'; $window.Left = $l; $window.Top = $tp; $window.Width = $wd; $window.Height = $ht
+            if ($saved.Count -ge 5 -and $saved[4] -eq '1') { $window.WindowState = 'Maximized' }
+        }
+    }
     $zoom = [Math]::Max(1.0, [Math]::Min(1.3, $area.Width / 1900.0))
     if ($zoom -gt 1.01) { $window.FindName('Root').LayoutTransform = New-Object Windows.Media.ScaleTransform $zoom, $zoom }
     $icon = Get-AssetImage 'ISO-Library.ico'
@@ -1514,6 +1527,12 @@ try {
             $script:HashJob.Sync.Stop = $true
         }
         $script:NoteTimer.Stop(); Save-Cache
+        # Remember the window as it is (its normal size when maximised).
+        $b = $window.RestoreBounds
+        if ($b.Width -gt 0 -and $b.Height -gt 0) {
+            $script:Settings.Window = '{0},{1},{2},{3},{4}' -f [int]$b.Left, [int]$b.Top, [int]$b.Width, [int]$b.Height, $(if ($window.WindowState -eq 'Maximized') { 1 } else { 0 })
+            Save-AppSetting
+        }
     })
     Write-AppLog "Started v$script:AppVersion from $script:ProgramDir"
     [void]$window.ShowDialog()
