@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Library v<version>".
 $script:AppName     = 'ISO Library'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for cataloguing ISO and disc image files'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Library'
@@ -560,7 +560,7 @@ Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux
 Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
 
 FINGERPRINTS
-A fingerprint (SHA-256) is worked out from every byte of the file: if even one byte is damaged, the fingerprint is different. Fingerprint works it out for the picked image; Fingerprint all does every image that hasn't got one yet (a bar shows how far it has got, and Stop ends it). Big files take a while: a 5 GB image takes a minute or so from a fast drive, longer from a NAS.
+A fingerprint (SHA-256) is worked out from every byte of the file: if even one byte is damaged, the fingerprint is different. Fingerprint works it out for the picked image (Copy SHA-256 puts it on the clipboard); Fingerprint all does every image that hasn't got one yet (a bar shows how far it has got, and Stop ends it). Big files take a while: a 5 GB image takes a minute or so from a fast drive, longer from a NAS.
 Websites that offer downloads usually give the fingerprint (SHA-256, SHA-1 or MD5). Check against... compares yours with one you paste in. If a checksum file sits beside the image (such as SHA256SUMS, or name.iso.sha256), it's checked against that automatically: "Matches" (green) means the file is exactly as it was published; "Doesn't match" (red) means it's damaged or not the same file.
 Two images with the same fingerprint are the same file twice, and are marked as copies, so you can delete one.
 
