@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Library v<version>".
 $script:AppName     = 'ISO Library'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for cataloguing ISO and disc image files'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Library'
@@ -556,7 +556,7 @@ Add folder... adds a folder of disc images (its folders inside are looked throug
 Found: .iso, .img, .vhd, .vhdx, .bin, .nrg, .mdf and .dmg files.
 
 THE LIST
-Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). All shows every image, under a heading for each folder. Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Sort puts them in order of name, size, date or folder.
+Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each folder under the tab's folder gets a heading of its own (the Linux tab shows Arch, Debian, Fedora and so on), with any images straight in the tab's folder listed first, with no heading. All shows every image, under each tab's name and then its sections. Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Sort puts them in order of name, size, date or folder.
 Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
 
 FINGERPRINTS
@@ -628,6 +628,8 @@ public class Image : INotifyPropertyChanged {
     public string Kind { get { return System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant(); } }
     /// <summary>The folder it's shown under: the added folder's name, then the folders inside it ("ISO \ Linux").</summary>
     public string Group { get; set; }
+    /// <summary>Its heading inside the tab: the folder under the tab's folder ("" = straight in the tab's folder).</summary>
+    public string Section { get; set; }
     public long Size { get; set; }
     public DateTime Modified { get; set; }
     public string Label { get; set; }
@@ -856,7 +858,8 @@ function Update-Scan {
             $img.Label = [IsoCore.Images]::ReadLabel($f.Path); $new++
         }
         if ($c -and $c.Note) { $img.Note = $c.Note }   # a note stays with the file even when it's changed
-        $img.Group = Get-GroupName $f.Path $folders
+        $parts = Get-GroupName $f.Path $folders
+        $img.Group = $parts[0]; $img.Section = $parts[1]
         $script:Images.Add($img)
     }
     $script:UI.ScanPanel.Visibility = 'Collapsed'
@@ -872,14 +875,17 @@ function Update-Scan {
 }
 
 function Get-GroupName([string]$Path, $Folders) {
-    <# The image's category (its tab): the folder it's in under an added folder, so D:\ISO\Linux\Ubuntu\x.iso is "Linux"
-       when D:\ISO was added. Images straight in an added folder go under that folder's own name. #>
+    <# The image's tab and its heading in the tab, from the folders it's in under an added folder: with D:\ISO added,
+       D:\ISO\Linux\Kubuntu\26.04\x.iso is tab "Linux", heading "Kubuntu". Images straight in a tab's folder have no
+       heading (""), and images straight in an added folder go under that folder's own name. #>
     $dir = Split-Path -Parent $Path
     $root = @($Folders | Where-Object { $dir -eq $_.TrimEnd('\') -or $dir.StartsWith($_.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $dir -eq $_ } | Sort-Object Length -Descending)[0]
-    if (-not $root) { return (Split-Path -Leaf $dir) }
+    if (-not $root) { return @((Split-Path -Leaf $dir), '') }
     $name = Split-Path -Leaf $root.TrimEnd('\'); if (-not $name) { $name = $root.TrimEnd('\') }
     $rest = $dir.Substring([Math]::Min($dir.Length, $root.TrimEnd('\').Length)).Trim('\')
-    if ($rest) { return ($rest -split '\\')[0] } else { return $name }
+    if (-not $rest) { return @($name, '') }
+    $bits = @($rest -split '\\')
+    return @($bits[0], $(if ($bits.Count -gt 1) { $bits[1] } else { '' }))
 }
 
 function Show-Folders {
@@ -937,6 +943,9 @@ function Show-Images {
         $view.GroupDescriptions.Add((New-Object Windows.Data.PropertyGroupDescription 'Group'))
         $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Group', 'Ascending'))
     }
+    # A heading for each kind of image inside the tab (the folder under the tab's folder); loose images first, with no heading.
+    $view.GroupDescriptions.Add((New-Object Windows.Data.PropertyGroupDescription 'Section'))
+    $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Section', 'Ascending'))
     switch ($ui.CmbSort.SelectedIndex) {
         1 { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Size', 'Descending')) }
         2 { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Modified', 'Descending')) }
@@ -1336,9 +1345,23 @@ STYLES
                   <GroupStyle.HeaderTemplate>
                     <DataTemplate>
                       <Border BorderBrush="{Line}" BorderThickness="0,0,0,1" Margin="4,12,4,6" Padding="2,0,0,6">
+                        <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Name}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{Gold}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                           <TextBlock Text="{Binding Name}" Foreground="{Ink}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Ink}" Opacity="0.7" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+                <GroupStyle>
+                  <GroupStyle.HeaderTemplate>
+                    <DataTemplate>
+                      <Border Margin="14,8,4,2">
+                        <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Name}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Name}" Foreground="{Accent}" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
                           <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Ink}" Opacity="0.7" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
                         </StackPanel>
                       </Border>

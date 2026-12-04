@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.01] - 2026-12-04
+
+### Added
+- Sections inside each tab: the folders under the tab's folder (Linux > Arch, Debian, Fedora ...) each get a heading, with images straight in the tab's folder listed first, without one. All shows each tab's name, then its sections.
+
 ## [1.00] - 2026-11-30
 First release.
 

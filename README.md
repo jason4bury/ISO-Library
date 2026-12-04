@@ -6,14 +6,14 @@
 
 Keep track of your ISO and disc image files: labels, fingerprints, duplicates, mount, write to USB.
 
-![Version](https://img.shields.io/badge/version-v1.00-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/ISO-Library)
+![Version](https://img.shields.io/badge/version-v1.01-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/ISO-Library)
 
 ## ✨ Features
 
 ISO Library is a PowerShell/WPF tool that lists your ISO files and other disc images (Windows and Linux installers, rescue discs, copies of old CDs and DVDs, virtual hard disks) in one place, checks they aren't damaged, finds the ones you have twice, and opens them.
 
 - **Folders of images**: add any folders (a NAS share or USB drive is fine; folders inside are looked through too) and remove them again. Finds `.iso`, `.img`, `.vhd`, `.vhdx`, `.bin`, `.nrg`, `.mdf` and `.dmg` files.
-- **A tab for each folder**: images are split into tabs named after the folders they're in (D:\ISO\Linux gives a Linux tab); **All** shows everything under a heading for each folder.
+- **A tab for each folder**: images are split into tabs named after the folders they're in (D:\ISO\Linux gives a Linux tab). Inside a tab, the folders under it become **sections** (Linux shows Arch, Debian, Fedora ... each under its own heading), with images straight in the tab's folder listed first; **All** shows each tab's name, then its sections.
 - **The list**: name, size, date, kind and the **label written on the disc** (ISO 9660, Joliet and UDF), with your own note on each. Find by name, label, folder or note; sort by name, size, date or folder.
 - **Fingerprints**: SHA-256, SHA-1 and MD5 in one read, for one image or all of them, with a progress bar, time left and Stop. Worked out once and remembered.
 - **Checked automatically** against a checksum file beside the image (`SHA256SUMS`, `name.iso.sha256`, `MD5SUMS` ...): *Matches* or *Doesn't match*. **Check against...** compares with a fingerprint pasted from a website.
@@ -33,7 +33,7 @@ ISO Library is a PowerShell/WPF tool that lists your ISO files and other disc im
 
 ## 📦 Installation
 
-1. Download `ISO-Library-v1.00.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `ISO-Library-v1.01.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **ISO Library.cmd** in the unzipped folder. It makes an **ISO Library** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
