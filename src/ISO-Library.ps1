@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Library v<version>".
 $script:AppName     = 'ISO Library'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for cataloguing ISO and disc image files'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Library'
@@ -89,6 +89,7 @@ function Get-AssetImage {
     param([string]$Name)
     $path = Join-Path $script:AssetsDir $Name
     if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if ($Name -like '*.ico') { return [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))), 'None', 'OnLoad') }   # every size of the .ico, so the taskbar and title bar get a sharp, full-size icon
     $img = New-Object Windows.Media.Imaging.BitmapImage
     $img.BeginInit()
     $img.StreamSource = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))
