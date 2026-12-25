@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Library v<version>".
 $script:AppName     = 'ISO Library'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for cataloguing ISO and disc image files'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Library'
@@ -709,7 +709,7 @@ Add folder... adds a folder of disc images (its folders inside are looked throug
 Found: .iso, .img, .vhd, .vhdx, .bin, .nrg, .mdf and .dmg files.
 
 THE LIST
-Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each folder under the tab's folder gets a heading of its own (the Linux tab shows Arch, Debian, Fedora and so on), with any images straight in the tab's folder listed first, with no heading. All shows every image, under each tab's name and then its sections. Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Sort puts them in order of name, size, date or folder.
+Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each folder under the tab's folder gets a heading of its own (the Linux tab shows Arch, Debian, Fedora and so on), with any images straight in the tab's folder listed first, with no heading. All shows every image, under each tab's name and then its sections. Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Clear (or Esc) empties it. Sort puts them in order of name, size, date or folder.
 Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
 
 FINGERPRINTS
@@ -1465,6 +1465,7 @@ STYLES
               <ComboBoxItem Content="Name"/><ComboBoxItem Content="Biggest first"/><ComboBoxItem Content="Newest first"/><ComboBoxItem Content="Folder"/>
             </ComboBox>
           </StackPanel>
+          <Button x:Name="BtnClearFind" DockPanel.Dock="Right" Content="Clear" Style="{StaticResource Small}" Height="32" Margin="8,0,0,0" IsEnabled="False" ToolTip="Empty the Find box"/>
           <Grid>
             <TextBox x:Name="TxtFind" Height="32" ToolTip="Show only images with these words (name, disc label, folder or note)"/>
             <StackPanel x:Name="TxtFindHint" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
@@ -1621,7 +1622,7 @@ try {
     if ($icon) { $window.Icon = $icon }
     $ui = @{}
     foreach ($n in 'ImgLogo', 'TxtSummary', 'BtnHashAll', 'BtnRescan', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'BtnAddFolder', 'BtnRemoveFolder', 'TxtNoFolders', 'LstFolders',
-                   'CmbSort', 'LstTabs', 'TxtFind', 'TxtFindHint', 'ScanPanel', 'ScanLabel', 'HashPanel', 'BtnStopHash', 'HashLabel', 'HashBar', 'TxtNoImages', 'LstImages',
+                   'CmbSort', 'LstTabs', 'TxtFind', 'TxtFindHint', 'BtnClearFind', 'ScanPanel', 'ScanLabel', 'HashPanel', 'BtnStopHash', 'HashLabel', 'HashBar', 'TxtNoImages', 'LstImages',
                    'TxtPickImage', 'DetailPanel', 'TxtDetailFacts', 'BtnMount', 'BtnEject', 'BtnOpenDrive', 'BtnShowFile', 'BtnRufus', 'TxtHashes', 'BtnHash',
                    'BtnCheckHash', 'BtnCopyHash', 'TxtNote') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
@@ -1666,7 +1667,9 @@ try {
     $ui.BtnRescan.Add_Click({ Invoke-Safely { Read-Library } })
     $ui.BtnHashAll.Add_Click({ Invoke-Safely { Start-Fingerprint @($script:Images | Where-Object { -not $_.HasHash } | Sort-Object Size) } })
     $ui.BtnStopHash.Add_Click({ if ($script:HashJob) { $script:HashJob.Sync.Stop = $true; $ui.HashLabel.Text = 'Stopping...' } })
-    $ui.TxtFind.Add_TextChanged({ $ui.TxtFindHint.Visibility = if ($ui.TxtFind.Text) { 'Collapsed' } else { 'Visible' }; [Windows.Data.CollectionViewSource]::GetDefaultView($script:Images).Refresh(); Update-Summary })
+    $ui.TxtFind.Add_TextChanged({ $ui.TxtFindHint.Visibility = if ($ui.TxtFind.Text) { 'Collapsed' } else { 'Visible' }; $ui.BtnClearFind.IsEnabled = [bool]$ui.TxtFind.Text; [Windows.Data.CollectionViewSource]::GetDefaultView($script:Images).Refresh(); Update-Summary })
+    $ui.BtnClearFind.Add_Click({ $ui.TxtFind.Clear(); [void]$ui.TxtFind.Focus() })
+    $ui.TxtFind.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape' -and $ui.TxtFind.Text) { $e.Handled = $true; $ui.TxtFind.Clear() } })
     $ui.CmbSort.Add_SelectionChanged({ if ($script:UI) { Show-Images } })
     $ui.LstTabs.Add_SelectionChanged({ if ($script:TabsLoading -or -not $ui.LstTabs.SelectedItem) { return }; $script:Tab = $ui.LstTabs.SelectedItem.Key; Show-Images })
     $ui.LstImages.Add_SelectionChanged({
