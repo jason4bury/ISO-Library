@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Library v<version>".
 $script:AppName     = 'ISO Library'
-$script:AppVersion  = '1.06'
+$script:AppVersion  = '1.07'
 $script:Description = 'PowerShell/WPF tool for cataloguing ISO and disc image files'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Library'
@@ -701,53 +701,123 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 ISO Library keeps track of your ISO files and other disc images: Windows and Linux installers, rescue discs, copies of old CDs and DVDs, virtual hard disks. It lists them all in one place with their size, date and disc label, checks they aren't damaged, finds copies you have twice, and opens them: mounted as a drive, or written to a USB stick with Rufus.
+## Folders
+- Add folder... adds a folder of disc images (its folders inside are looked through too); Remove folder takes it off the list (the files aren't touched). A NAS share or a USB drive is fine.
+- Look again reads the folders again after you've added or removed files.
+- Found: .iso, .img, .vhd, .vhdx, .bin, .nrg, .mdf and .dmg files.
 
-FOLDERS
-Add folder... adds a folder of disc images (its folders inside are looked through too); Remove folder takes it off the list (the files aren't touched). A NAS share or a USB drive is fine. Look again reads the folders again after you've added or removed files.
-Found: .iso, .img, .vhd, .vhdx, .bin, .nrg, .mdf and .dmg files.
+=== The list
+## Tabs and sections
+Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each folder under the tab's folder gets a heading of its own (the Linux tab shows Arch, Debian, Fedora and so on), with any images straight in the tab's folder listed first, with no heading. All shows every image, under each tab's name and then its sections.
+## Each image
+Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc).
+- Find shows only the images with all the words you type, in the name, label, folder or your note. Clear (or Esc) empties it.
+- Sort puts them in order of name, size, date or folder.
+- Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
 
-THE LIST
-Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each folder under the tab's folder gets a heading of its own (the Linux tab shows Arch, Debian, Fedora and so on), with any images straight in the tab's folder listed first, with no heading. All shows every image, under each tab's name and then its sections. Each image shows its name, size, date and the label written on the disc (such as CCCOMA_X64FRE_EN-GB_DV9 for a Windows 11 disc). Find shows only the images with all the words you type, in the name, label, folder or your note. Clear (or Esc) empties it. Sort puts them in order of name, size, date or folder.
-Pick an image to see everything about it on the right, and to write a note of your own (what it is, which PC it's for, a licence key's whereabouts). Notes are kept with the image.
-
-FINGERPRINTS
-A fingerprint (SHA-256) is worked out from every byte of the file: if even one byte is damaged, the fingerprint is different. Fingerprint works it out for the picked image (Copy SHA-256 puts it on the clipboard); Fingerprint all does every image that hasn't got one yet (a bar shows how far it has got, and Stop ends it). Big files take a while: a 5 GB image takes a minute or so from a fast drive, longer from a NAS.
-Websites that offer downloads usually give the fingerprint (SHA-256, SHA-1 or MD5). Check against... compares yours with one you paste in. If a checksum file sits beside the image (such as SHA256SUMS, or name.iso.sha256), it's checked against that automatically: "Matches" (green) means the file is exactly as it was published; "Doesn't match" (red) means it's damaged or not the same file.
+=== Fingerprints
+## Fingerprints
+A fingerprint (SHA-256) is worked out from every byte of the file: if even one byte is damaged, the fingerprint is different.
+- Fingerprint works it out for the picked image (Copy SHA-256 puts it on the clipboard).
+- Fingerprint all does every image that hasn't got one yet (a bar shows how far it has got, and Stop ends it).
+Big files take a while: a 5 GB image takes a minute or so from a fast drive, longer from a NAS.
+## Checking a download
+Websites that offer downloads usually give the fingerprint (SHA-256, SHA-1 or MD5). Check against... compares yours with one you paste in. If a checksum file sits beside the image (such as SHA256SUMS, or name.iso.sha256), it's checked against that automatically:
+- "Matches" (green) means the file is exactly as it was published.
+- "Doesn't match" (red) means it's damaged or not the same file.
+## Copies
 Two images with the same fingerprint are the same file twice, and are marked as copies, so you can delete one.
 
-OPENING
-Mount opens an image as a drive (ISO and IMG files; VHD and VHDX need administrator rights, so Windows may refuse). Open drive shows it in Explorer, and Eject puts it away again. Show in folder opens the folder the image is in.
+=== Opening
+## Mounting
+- Mount opens an image as a drive (ISO and IMG files; VHD and VHDX need administrator rights, so Windows may refuse).
+- Open drive shows it in Explorer, and Eject puts it away again.
+- Show in folder opens the folder the image is in.
+## Write to USB
 Write to USB opens Rufus with the image already picked, to make a bootable USB stick (if an older Rufus doesn't pick it, press SELECT and paste: the image's path is put on the clipboard). If Rufus isn't found, Find Rufus... picks rufus.exe, or Get Rufus opens its website (it's free).
 
-LOOK
+=== More
+## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="680" Height="620" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@.Replace('STYLES', $script:Styles)
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[0-9. ]*[A-Z][A-Z ]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
